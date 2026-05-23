@@ -71,11 +71,11 @@ local rule remap-library ( lib )
 
     case "zlib" :
 
-        return "z" ;
+        return "ZLIB::ZLIB" ;
 
     case "bzip2" :
 
-        return "bz2" ;
+        return "BZip2::BZip2" ;
 
     case "icuuc" :
 
