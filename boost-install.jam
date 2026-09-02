@@ -1265,32 +1265,45 @@ rule boost-install ( libraries * )
 
     if ! [ $(p).has-alternative-for-target install ]
     {
-        install install-libraries-static : $(libraries) : <location>(libdir) <install-dependencies>on <install-type>STATIC_LIB : <install-package>Boost ;
-        $(p).mark-target-as-explicit install-libraries-static ;
+        local install-targets ;
 
-        alias install-libraries-shared : install-libraries-shared- ;
-        alias install-libraries-shared : install-libraries-shared-windows : <target-os>windows ;
-        alias install-libraries-shared : install-libraries-shared-windows : <target-os>cygwin ;
-        $(p).mark-target-as-explicit install-libraries-shared ;
+        if $(libraries)
+        {
+            install install-libraries-static : $(libraries) : <location>(libdir) <install-dependencies>on <install-type>STATIC_LIB : <install-package>Boost ;
+            $(p).mark-target-as-explicit install-libraries-static ;
+            install-targets += install-libraries-static ;
 
-        install install-libraries-shared- : $(libraries) : <location>(libdir) <install-type>SHARED_LIB <install-type>PDB <install-dependencies>on <install-no-version-symlinks>on : <install-package>Boost ;
-        $(p).mark-target-as-explicit install-libraries-shared- ;
+            alias install-libraries-shared : install-libraries-shared- ;
+            alias install-libraries-shared : install-libraries-shared-windows : <target-os>windows ;
+            alias install-libraries-shared : install-libraries-shared-windows : <target-os>cygwin ;
+            $(p).mark-target-as-explicit install-libraries-shared ;
+            install-targets += install-libraries-shared ;
 
-        install install-libraries-shared-windows : $(libraries) : <location>(dlldir) <install-type>SHARED_LIB <install-type>PDB <install-dependencies>on <install-no-version-symlinks>on : <install-package>Boost ;
-        $(p).mark-target-as-explicit install-libraries-shared-windows ;
+            install install-libraries-shared- : $(libraries) : <location>(libdir) <install-type>SHARED_LIB <install-type>PDB <install-dependencies>on <install-no-version-symlinks>on : <install-package>Boost ;
+            $(p).mark-target-as-explicit install-libraries-shared- ;
 
-        install install-unprefixed-static : $(unprefixed) : <install-type>STATIC_LIB <conditional>@boost-install%install-subdir : <install-package>Boost ;
-        $(p).mark-target-as-explicit install-unprefixed-static ;
+            install install-libraries-shared-windows : $(libraries) : <location>(dlldir) <install-type>SHARED_LIB <install-type>PDB <install-dependencies>on <install-no-version-symlinks>on : <install-package>Boost ;
+            $(p).mark-target-as-explicit install-libraries-shared-windows ;
+        }
 
-        install install-unprefixed-shared : $(unprefixed) : <install-type>SHARED_LIB <install-no-version-symlinks>on <conditional>@boost-install%install-subdir : <install-package>Boost ;
-        $(p).mark-target-as-explicit install-unprefixed-shared ;
+        if $(unprefixed)
+        {
+            install install-unprefixed-static : $(unprefixed) : <install-type>STATIC_LIB <conditional>@boost-install%install-subdir : <install-package>Boost ;
+            $(p).mark-target-as-explicit install-unprefixed-static ;
+            install-targets += install-unprefixed-static ;
+
+            install install-unprefixed-shared : $(unprefixed) : <install-type>SHARED_LIB <install-no-version-symlinks>on <conditional>@boost-install%install-subdir : <install-package>Boost ;
+            $(p).mark-target-as-explicit install-unprefixed-shared ;
+            install-targets += install-unprefixed-shared ;
+        }
 
         install-cmake-config $(libraries) ;
 
         generate install-dependencies : $(libraries) : <generating-rule>@boost-install%generate-dependencies <name>install : <install-package>Boost ;
         $(p).mark-target-as-explicit install-dependencies ;
+        install-targets += install-cmake-config install-dependencies ;
 
-        alias install : install-libraries-static install-libraries-shared install-unprefixed-static install-unprefixed-shared install-cmake-config install-dependencies ;
+        alias install : $(install-targets) ;
         $(p).mark-target-as-explicit install ;
     }
 
@@ -1300,25 +1313,37 @@ rule boost-install ( libraries * )
     {
         local stage-libdir = [ boost-install-dirs.stage-libdir ] ;
         local reqs = <install-libdir>$(stage-libdir) <install-dlldir>$(stage-libdir) ;
+        local stage-targets ;
 
         stage-cmake-config $(libraries) ;
 
-        install stage-libraries-static : $(libraries) : <location>(libdir) $(reqs) <install-dependencies>on <install-type>STATIC_LIB : <install-package>Boost ;
-        $(p).mark-target-as-explicit stage-libraries-static ;
+        if $(libraries)
+        {
+            install stage-libraries-static : $(libraries) : <location>(libdir) $(reqs) <install-dependencies>on <install-type>STATIC_LIB : <install-package>Boost ;
+            $(p).mark-target-as-explicit stage-libraries-static ;
+            stage-targets += stage-libraries-static ;
 
-        install stage-libraries-shared : $(libraries) : <location>(libdir) $(reqs) <install-dependencies>on <install-type>SHARED_LIB <install-type>PDB <install-no-version-symlinks>on : <install-package>Boost ;
-        $(p).mark-target-as-explicit stage-libraries-shared ;
+            install stage-libraries-shared : $(libraries) : <location>(libdir) $(reqs) <install-dependencies>on <install-type>SHARED_LIB <install-type>PDB <install-no-version-symlinks>on : <install-package>Boost ;
+            $(p).mark-target-as-explicit stage-libraries-shared ;
+            stage-targets += stage-libraries-shared ;
+        }
 
-        install stage-unprefixed-static : $(unprefixed) : <install-type>STATIC_LIB $(reqs) <conditional>@boost-install%install-subdir : <install-package>Boost ;
-        $(p).mark-target-as-explicit stage-unprefixed-static ;
+        if $(unprefixed)
+        {
+            install stage-unprefixed-static : $(unprefixed) : <install-type>STATIC_LIB $(reqs) <conditional>@boost-install%install-subdir : <install-package>Boost ;
+            $(p).mark-target-as-explicit stage-unprefixed-static ;
+            stage-targets += stage-unprefixed-static ;
 
-        install stage-unprefixed-shared : $(unprefixed) : <install-type>SHARED_LIB $(reqs) <install-type>PDB <install-no-version-symlinks>on <conditional>@boost-install%install-subdir : <install-package>Boost ;
-        $(p).mark-target-as-explicit stage-unprefixed-shared ;
+            install stage-unprefixed-shared : $(unprefixed) : <install-type>SHARED_LIB $(reqs) <install-type>PDB <install-no-version-symlinks>on <conditional>@boost-install%install-subdir : <install-package>Boost ;
+            $(p).mark-target-as-explicit stage-unprefixed-shared ;
+            stage-targets += stage-unprefixed-shared ;
+        }
 
         generate stage-dependencies : $(libraries) : <generating-rule>@boost-install%generate-dependencies <name>stage : <install-package>Boost ;
         $(p).mark-target-as-explicit stage-dependencies ;
+        stage-targets += stage-cmake-config stage-dependencies ;
 
-        alias stage : stage-libraries-static stage-libraries-shared stage-unprefixed-static stage-unprefixed-shared stage-cmake-config stage-dependencies ;
+        alias stage : $(stage-targets) ;
         $(p).mark-target-as-explicit stage ;
     }
 }
